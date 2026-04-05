@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CruzRioRecibo</title>
+
+<style>
+body{margin:0;font-family:Arial;background:linear-gradient(135deg,#1f3b63,#2c5aa0);}
+.header{color:white;text-align:center;padding:18px;font-size:24px;font-weight:bold;cursor:pointer;}
+.container{display:flex;justify-content:center;padding:20px;}
+.card{background:white;width:100%;max-width:500px;border-radius:15px;box-shadow:0 10px 25px rgba(0,0,0,0.3);}
+.card-header{background:#2fa84f;color:white;padding:15px;text-align:center;}
+.card-body{padding:20px;text-align:center;}
+input,button{padding:12px;width:85%;margin:10px 0;border-radius:8px;}
+button{background:#2fa84f;color:white;border:none;cursor:pointer;}
+iframe{width:100%;height:420px;margin-top:15px;border-radius:10px;}
+.mensaje{background:#f8f9fa;padding:15px;border-radius:10px;margin-top:15px;font-weight:bold;}
+.cargando{color:#2fa84f;font-weight:bold;margin-top:15px;}
+.admin{background:#eee;padding:10px;border-radius:10px;margin-top:10px;}
+.footer{text-align:center;color:white;font-size:12px;margin-top:15px;}
+</style>
+</head>
+
+<body>
+
+<div class="header" onclick="loginAdmin()">⚡ CruzRioRecibo</div>
+
+<div class="container">
+<div class="card">
+
+<div class="card-header">Consulta de Recibo</div>
+
+<div class="card-body">
+
+<input type="text" id="codigo" placeholder="Ingrese su código">
+<button onclick="buscar()">Consultar</button>
+
+<div id="resultado"></div>
+
+</div>
+</div>
+</div>
+
+<div class="footer">© 2026 CruzRioRecibo</div>
+
+<script>
+
+// 🔐 CLAVE ADMIN
+const CLAVE = "lucero";
+let esAdmin = false;
+
+// 🔒 LISTA EXACTA DE CÓDIGOS AUTORIZADOS
+const codigosAutorizados = [
+"01234501","02345602","03456703","04567804","05678905",
+"06789006","07890107","08901208","09112309","10223410",
+"11334511","12445612","13556713","14667814","15778915",
+"16889016","17990117","18001218","19112319","20223420",
+"21334521","22445622","23556723","24667824","25778925",
+"26889026","27990127","02891012"
+];
+
+// 📦 DATOS (PDFs)
+let datos = JSON.parse(localStorage.getItem("datos")) || {};
+
+// 🔑 LOGIN ADMIN
+function loginAdmin(){
+    let pass = prompt("Ingrese clave de administrador:");
+    if(pass === CLAVE){
+        esAdmin = true;
+        alert("✅ Modo administrador activado");
+    } else {
+        alert("❌ Clave incorrecta");
+    }
+}
+
+// 🔍 BUSCAR (VALIDACIÓN TOTAL)
+function buscar(){
+    let cod = document.getElementById("codigo").value.trim();
+    let r = document.getElementById("resultado");
+
+    // VACÍO
+    if(cod === ""){
+        r.innerHTML = `<div class="mensaje">⚠️ Ingrese su código</div>`;
+        return;
+    }
+
+    // SOLO 8 NÚMEROS
+    if(!/^\d{8}$/.test(cod)){
+        r.innerHTML = `<div class="mensaje">❌ Código inválido</div>`;
+        return;
+    }
+
+    // SOLO AUTORIZADOS
+    if(!codigosAutorizados.includes(cod)){
+        r.innerHTML = `<div class="mensaje">❌ Código inválido</div>`;
+        return;
+    }
+
+    r.innerHTML = `<div class="cargando">⏳ Buscando recibo...</div>`;
+
+    setTimeout(()=>{
+
+        let adminUI = "";
+
+        if(esAdmin){
+            adminUI = `
+            <div class="admin">
+                <input type="file" accept="application/pdf" onchange="subirPDF(event,'${cod}')">
+            </div>`;
+        }
+
+        if(datos[cod]){
+            r.innerHTML = `
+            <iframe src="${datos[cod]}"></iframe>
+            ${adminUI}
+            `;
+        } else {
+            r.innerHTML = `
+            <div class="mensaje">📄 Aún no hay recibo disponible</div>
+            ${adminUI}
+            `;
+        }
+
+    }, 700);
+}
+
+// 📤 SUBIR PDF
+function subirPDF(e,cod){
+    let file = e.target.files[0];
+
+    if(!file){
+        alert("❌ No seleccionó archivo");
+        return;
+    }
+
+    if(file.type !== "application/pdf"){
+        alert("❌ Solo archivos PDF");
+        return;
+    }
+
+    let reader = new FileReader();
+
+    reader.onload = function(event){
+        datos[cod] = event.target.result;
+        localStorage.setItem("datos", JSON.stringify(datos));
+        alert("✅ PDF subido correctamente");
+        buscar();
+    };
+
+    reader.readAsDataURL(file);
+}
+
+</script>
+
+</body>
+</html>
